@@ -1,9 +1,5 @@
 # 飞鱼 Plus
 
-**独立实验版 0.20.6-plus.3** 取自本机安装的 `dsh-fish-soul 0.20.6`。开发与验证均在副本上进行，正式插件保持原状。本目录不含用户数据库、登录凭据、私聊记录或角色卡。
-
-这是基于 [dsh-fish-soul](https://github.com/Britneycode/dsh-fish-soul) 的非官方独立实验版，不是正式插件的覆盖安装包。
-
 ![飞鱼 Plus 总览预览](总览预览.png)
 
 ## 先看效果
