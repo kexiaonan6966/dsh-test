@@ -1,0 +1,77 @@
+{
+  "name": "dsh-fish-soul-plus",
+  "version": "0.20.6-plus.2",
+  "description": "飞鱼独立实验版 · 海马体、分层记忆与可追溯的单跳联想",
+  "type": "module",
+  "main": "./lib/index.js",
+  "files": [
+    "lib",
+    "cordis.patch.yml",
+    "UPSTREAM.md",
+    "upstream-sha256.json"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/kexiaonan6966/dsh-test.git"
+  },
+  "homepage": "https://github.com/kexiaonan6966/dsh-test#readme",
+  "bugs": {
+    "url": "https://github.com/kexiaonan6966/dsh-test/issues"
+  },
+  "keywords": [
+    "dsh-plugin",
+    "dsh",
+    "deepseek-harness",
+    "persona",
+    "memory",
+    "qq",
+    "bilibili",
+    "douyin",
+    "snowluma"
+  ],
+  "peerDependencies": {
+    "@deepseek-ai/dsh-tools": "*",
+    "@deepseek-ai/schemastery": "*"
+  },
+  "peerDependenciesMeta": {
+    "@deepseek-ai/dsh-tools": {
+      "optional": true
+    },
+    "@deepseek-ai/schemastery": {
+      "optional": true
+    }
+  },
+  "exports": {
+    ".": "./lib/index.js",
+    "./client": "./lib/client.js",
+    "./package.json": "./package.json",
+    "./hippocampus": "./lib/hippocampus/index.js"
+  },
+  "engines": {
+    "node": ">=22.5.0"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "inject": [
+        "slots"
+      ],
+      "external": [
+        "react",
+        "@deepseek-ai/dsh-client-ui-primitives"
+      ]
+    }
+  },
+  "scripts": {
+    "test": "node --test test/*.test.js",
+    "demo": "node scripts/demo.js",
+    "verify:snapshot": "node scripts/verify-snapshot.js",
+    "verify:source": "node scripts/verify-source.js",
+    "preview": "node scripts/local-preview.js"
+  },
+  "private": true
+}

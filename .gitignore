@@ -1,0 +1,25 @@
+node_modules/
+.test-labs/
+*.db
+*.db-*
+*.sqlite*
+*.log
+*.env
+*.db.gz
+fish-soul-config.json
+*.local.json
+*.zip
+
+# Local credentials, archives and build packages
+.env*
+!.env.example
+*.pem
+*.key
+*.tgz
+*.tar.gz
+*.7z
+*.rar
+*.msi
+*.exe
+bili-auth.json
+douyin-browser/
