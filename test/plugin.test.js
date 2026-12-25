@@ -286,6 +286,38 @@ test('插件拒绝默认 DSH 目录、重定向和共用数据库', async t => {
       assert.doesNotMatch(await tool(sid,'recall',{query:'望远镜'}),/小顾的望远镜/);
     } finally { gateway.bound.delete(sid); }
   });
+  await t.test('总览只读统计按角色时钟分日，跨月补零并排除失效、替代和未来记录',async t=>{
+    // UTC+8 的 2004-03-01 零点，现有模拟数据均在这个时刻之后。
+    const fixed = Date.UTC(2004,1,29,16);
+    const day = 86_400_000;
+    t.mock.method(digester.clock, 'now', () => fixed);
+    db.exec('SAVEPOINT overview_fixture');
+    try {
+      const people = db.prepare('SELECT COUNT(*) n FROM person WHERE deleted_at IS NULL').get().n;
+      db.prepare("INSERT INTO person (canonical_id,display_name,first_seen_at,last_seen_at,deleted_at) VALUES ('retired-demo','已删昵称',?,?,?)").run(fixed,fixed,fixed);
+      const insert = db.prepare(`INSERT INTO memory
+        (character_id,owner_id,channel,kind,content,created_at,updated_at,status,valid_to,superseded_by)
+        VALUES (?,?,'qq-private','event','总览不能返回正文',?,?,?,?,?)`);
+      for (const at of [fixed-29*day-1,fixed-29*day,fixed-1,fixed,fixed+1]) {
+        insert.run('feiyu',ownerId,at,fixed,'active',null,null);
+      }
+      insert.run('other',ownerId,fixed,fixed,'active',null,null);
+      insert.run('feiyu',ownerId,fixed,fixed,'archived',null,null);
+      insert.run('feiyu',ownerId,fixed,fixed,'active',fixed,null);
+      insert.run('feiyu',ownerId,fixed,fixed,'active',null,1);
+      const before = db.prepare('SELECT total_changes() n').get().n;
+      const result = await route('/overview');
+      assert.equal(db.prepare('SELECT total_changes() n').get().n,before);
+      const days = Array.from({length:30},(_,i)=>({
+        date:new Date(Date.UTC(2004,1,1+i)).toISOString().slice(0,10),
+        count:[0,28,29].includes(i) ? 1 : 0
+      }));
+      assert.deepEqual(result, {status:200,ok:true,name:'feiyu',now:fixed,total:4,people,
+        mode:'enhanced',autoReset:{enabled:true,ratio:0.75},days});
+    } finally {
+      db.exec('ROLLBACK TO overview_fixture; RELEASE overview_fixture');
+    }
+  });
   assert.deepEqual(attempts, []);
   assert.deepEqual(problems, []);
 });

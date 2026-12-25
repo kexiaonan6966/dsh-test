@@ -1,6 +1,6 @@
 {
   "name": "dsh-fish-soul-plus",
-  "version": "0.20.6-plus.2",
+  "version": "0.20.6-plus.3",
   "description": "飞鱼独立实验版 · 海马体、分层记忆与可追溯的单跳联想",
   "type": "module",
   "main": "./lib/index.js",
