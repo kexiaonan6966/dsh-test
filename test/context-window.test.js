@@ -85,3 +85,112 @@ test('进程内缓存按聊天数量和每个聊天的行数双重限流，清�
   assert.equal(h.snapshot(group).lines.length,0);
   assert.match(h.snapshot(alien).lines.join(''),/朋友/);
 });
+
+test('原话与要点可独立关闭，摘要模式不重复本轮输入', () => {
+  const rows = [row('约好去北门'), row('闲聊'), row('改到南门'), row('明天带水')];
+  const options = { scope, now, keepTurns: 0, currentText: ' 明天带水 ' };
+  const brief = buildWindow(rows, options);
+  assert.deepEqual(brief.brief, ['› 用户·甲「改到南门」']);
+  assert.deepEqual(brief.recent, []);
+  assert.doesNotMatch(brief.lines.join(''), /近期原话|北门|明天带水/);
+  assert.deepEqual(buildWindow(rows, { ...options, briefItems: 0 }).lines, []);
+  const recent = buildWindow(rows, { ...options, keepTurns: 1, briefItems: 0 });
+  assert.deepEqual(recent.recent, ['› 用户·甲「改到南门」']);
+  assert.deepEqual(recent.brief, []);
+  const many = Array.from({length:40}, (_,i) => row('计划' + i));
+  const capped = buildWindow(many, { scope, now, keepTurns: 100, briefItems: 100 });
+  assert.equal(capped.recent.length, 16);
+  assert.equal(capped.brief.length, 8);
+});
+
+test('预算紧时保留约定和末尾一问一答，空余可借给其他层，换行与引号都计费', () => {
+  const rows = [row('决定明天去山顶看日出'), row('打算几点出发？' + '问'.repeat(400)),
+    row('六点半出发。' + '答'.repeat(400), { role:'assistant' })];
+  const options = { scope, now, maxChars: 180, keepTurns: 2 };
+  const result = buildWindow(rows, options);
+  assert.equal(result.truncated, true);
+  assert.equal(result.spent, 180);
+  assert.match(result.brief[0], /看日出/);
+  assert.match(result.recent[0], /几点出发/);
+  assert.match(result.recent[1], /六点半/);
+  const borrowed = buildWindow([rows[1], row('好', { role:'assistant' })], options);
+  assert.equal(borrowed.spent, 180);
+  assert.ok(borrowed.recent[0].length > result.recent[0].length);
+  assert.equal(buildWindow([row('好')], options).truncated, false);
+  assert.equal(buildWindow(rows, { ...options, maxChars: 0 }).truncated, true);
+});
+
+test('快照按原始候选动态收缩，不能扩出原预算、带入新消息或更改当前游标', () => {
+  let at = now;
+  const h = createContextManager({ now: () => at });
+  const say = text => h.record(scope.channelId, { ...scope, who:'甲', text });
+  const first = say('记住带防晒霜');
+  const last = say('我们去哪儿' + '看看'.repeat(200));
+  assert.equal(last, first + 1);
+  const snap = h.snapshot(scope, { keepTurns:1, maxChars:210 });
+  assert.equal(snap.id, last);
+  assert.equal(snap.recent.length, 2);
+  assert.equal(snap.recentLines.length, 1);
+  assert.equal(snap.brief.length, 1);
+  say('下次记得带相机');
+  at += 80 * 3600_000;
+  for (const n of [0,15,76,130,210,9999]) {
+    const fit = snap.fit(n);
+    assert.ok(fit.spent <= Math.min(n, 210));
+    assert.equal(fit.spent, fit.lines.join('\n').length);
+    assert.equal(fit.truncated, true);
+    assert.doesNotMatch(fit.lines.join(''), /带相机/);
+  }
+  assert.deepEqual(snap.fit(800).lines, snap.lines);
+  assert.equal(snap.id, last);
+  assert.deepEqual(h.snapshot(scope).lines, []);
+});
+
+test('可配置冷启动阈值，增量补齐不能跨过三天有效期', () => {
+  let at = now;
+  const h = createContextManager({ now: () => at });
+  h.record(scope.channelId, { ...scope, text:'周末见' });
+  const previous = h.snapshot(scope);
+  at += 3600_000;
+  const incremental = h.snapshot(scope, { previous, coldHours:2 });
+  assert.equal(incremental.cold, false);
+  assert.deepEqual(incremental.lines, []);
+  assert.deepEqual(h.snapshot(scope, { previous, coldHours:1 }).lines, previous.lines);
+  at += 71 * 3600_000;
+  assert.deepEqual(h.snapshot(scope, { previous, coldHours:1 }).lines, []);
+  const proactive = h.snapshot(scope, { proactive:true });
+  assert.equal(proactive.fit, undefined);
+  assert.equal(proactive.spent, 0);
+  assert.equal(proactive.truncated, false);
+  assert.deepEqual(proactive.brief, []);
+  assert.deepEqual(proactive.recentLines, []);
+});
+
+test('过滤宿主工具、系统与主动消息，拒收时游标保持不变', () => {
+  const h = createContextManager({ now: () => now });
+  const allowed = h.record(scope.channelId, { ...scope, text:'开场' });
+  for (const extra of [{ role:'tool' }, { kind:'system' }, { text:{ type:'image' } },
+    { type:'tool_result' }, { toolCallId:'x' }, { tool_calls:[{}] }, { source:'runtime-context' },
+    { source:{kind:'user', proactive:true} }, { self:true, proactive:true }, { injected:true },
+    { channelId:'private:other' }, { inGroup:true }]) {
+    const rejected = row('噪声', extra);
+    assert.equal(h.record(scope.channelId, rejected), undefined);
+    assert.deepEqual(buildWindow([rejected], { scope, now }).lines, []);
+  }
+  assert.equal(h.snapshot(scope).id, allowed);
+  assert.equal(h.record(scope.channelId, { ...scope, text:'下一条' }), allowed + 1);
+});
+
+test('群内只为可见的同名成员编号，互不覆盖各自的更正', () => {
+  const a = row('约好去北门', group);
+  const b = row('决定乘地铁', { ...group, ownerId:'user:another' });
+  const c = row('改到西门', group);
+  const result = buildWindow([a,b,c], { scope:group, now, keepTurns:0 });
+  assert.deepEqual(result.brief, ['› 用户·甲·1「决定乘地铁」','› 用户·甲·2「改到西门」']);
+  assert.doesNotMatch(result.lines.join(''), /user:|another|master|北门/);
+  assert.deepEqual(buildWindow([b,c], { scope:group, now, keepTurns:1, briefItems:0 }).recent,
+    ['› 用户·甲「改到西门」']);
+  const h = createContextManager({ now: () => now });
+  for (const entry of [a,b,c]) h.record(group.channelId, entry);
+  assert.deepEqual(h.snapshot(group).recent, ['甲·1：约好去北门','甲·2：决定乘地铁','甲·1：改到西门']);
+});

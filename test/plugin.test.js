@@ -50,12 +50,13 @@ test('插件拒绝默认 DSH 目录、重定向和共用数据库', async t => {
   const registered = new Map();
   let prefix;
   function noop() { return () => {}; }
+  const listeners = new Map();
   const ctx = {
     effect: fn => { cleanup.push(fn()); },
     webServer: { register: entry => { prefix = entry; return noop(); } },
     tools: { register: tool => { tools.push(tool.name); registered.set(tool.name, tool); return noop(); } },
     logger: { error: msg => problems.push(msg) },
-    on: noop, get: () => undefined,
+    on: (event,fn)=>{listeners.set(event,fn);return noop();}, get: () => undefined,
     agents: { create: deny('agent') }, workspaceRegistry: {}, systemPrompt: {},
     llm: { call: deny('llm'), generate: deny('generate') }
   };
@@ -317,6 +318,62 @@ test('插件拒绝默认 DSH 目录、重定向和共用数据库', async t => {
     } finally {
       db.exec('ROLLBACK TO overview_fixture; RELEASE overview_fixture');
     }
+  });
+  await t.test('分层设置严格校验，窄预算覆盖群旁听，统计不暴露正文与身份',async()=>{
+    const base=await route('/context-layers');
+    assert.deepEqual(base.settings,{budget:3000,keepTurns:8,briefItems:4,coldHours:24});
+    const draft={budget:500,keepTurns:0,briefItems:0,coldHours:1};
+    for(const bad of [{}, {...draft,budget:499},{...draft,keepTurns:17},{...draft,briefItems:-1},{...draft,coldHours:2.5},{...draft,extra:1}]) {
+      assert.equal((await route('/context-layers',bad)).status,400);
+    }
+    assert.equal((await route('/context-layers',draft,'cross-site')).status,403);
+    assert.deepEqual((await route('/context-layers',draft)).settings,draft);
+    assert.equal((await route('/hippocampus')).mode,'enhanced');
+    const c='group:layers';
+    journal.add(c,{who:'好友',ownerId:friendId,text:'约好带红色雨伞'});
+    const block=await chat('group-budget',c,friend,'说到哪了',{backlog:Array.from({length:150},(_,i)=>i+'旁听'.repeat(180))});
+    assert.doesNotMatch(block,/红色雨伞/);
+    assert.match(block,/149旁听/);
+    const status=await route('/context-layers');
+    assert.equal(status.last.reason,'opening');
+    assert.ok(status.last.spent>0 && status.last.spent<=500 && status.last.truncated);
+    assert.ok(status.last.counts.group>0 && !status.last.counts.brief && !status.last.counts.recentLines);
+    assert.doesNotMatch(JSON.stringify(status),/旁听|红色雨伞|小顾|group:|user:/);
+    await route('/context-layers',base.settings);
+  });
+
+  await t.test('主动开口不消耗真人交接，不把唤醒理由变成长记忆或加入后续摘要',async()=>{
+    const sid='wake-then-user', c='private:layer-test';
+    journal.add(c,{who:'小顾',ownerId:friendId,text:'真人约好去风车山'});
+    const wake=await chat(sid,c,friend,'后台模拟唤醒',{proactive:true});
+    gateway.soul.journalOut(c,'我刚刚主动去过月球',{ownerId:friendId,proactive:true,sessionId:sid,messageId:'wake'});
+    assert.doesNotMatch(wake,/风车山/);
+    assert.equal((await route('/context-layers')).last.reason,'proactive');
+    assert.match(await tool(sid,'remember',{content:'主动捏造月球旅行'}),/未写入/);
+    const resumed=await chat(sid,c,friend,'继续吧');
+    assert.match(resumed,/真人约好去风车山/);
+    assert.doesNotMatch(resumed,/唤醒|月球/);
+    assert.doesNotMatch(await chat(sid,c,friend,'好的'),/上次对话节选/);
+    assert.doesNotMatch(JSON.stringify(journal.take(c)),/唤醒|月球/);
+    assert.equal(db.prepare("SELECT count(*) AS n FROM memory WHERE content LIKE '%月球%'").get().n,0);
+  });
+
+  await t.test('DSH 收件箱按来源和角色过滤，桌面端确实完成的一问一答可进入整理',t=>{
+    const id='desktop-safe', c='private:desktop';
+    const inbox=listeners.get('agent/inbox/inserted');
+    gateway.bound.set(id,{channel_id:c,status:'active'});
+    t.mock.method(gateway,'isMasterPrivateChat',channel=>channel===c);
+    const send=(kind,role,text)=>inbox({agent:{id},message:{role,source:{kind},content:[{type:'text',text}]}});
+    try {
+      send('runtime-context','user','系统噪声');
+      send('tool','tool','工具噪声');
+      send('user','assistant','伪造噪声');
+      send('fish-soul/proactive','user','后台噪声');
+      send('user','user','真实提问');
+      buildContextBlock({sessionId:id});
+      gateway.soul.archiveDesktop(c,'真实回答',id,'answer');
+      assert.deepEqual(journal.take(c).map(l=>l.text),['真实提问','真实回答']);
+    } finally { gateway.bound.delete(id); }
   });
   assert.deepEqual(attempts, []);
   assert.deepEqual(problems, []);
