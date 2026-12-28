@@ -218,6 +218,11 @@ test('插件拒绝默认 DSH 目录、重定向和共用数据库', async t => {
     const session={requestHeader:()=>({config:{provider:'local',model:'mock'}})};
     assert.equal(await mock.maybeRotateByPressure(session,sid,friendChannel),false);
     total=7500;
+    const base=await route('/context-layers');
+    await route('/context-layers',{...base.settings,tokens:{...base.tokens,window:0}});
+    assert.equal(await mock.maybeRotateByPressure(session,sid,friendChannel),false);
+    assert.equal(next,0);
+    await route('/context-layers',{...base.settings,tokens:base.tokens});
     assert.equal(await mock.maybeRotateByPressure(session,sid,friendChannel),true);
     assert.equal(findChatSession(db,'qq',friendChannel).session_id,'long-new-1');
     const restored = await chat('long-new-1',friendChannel,friend,'接着说');
@@ -369,11 +374,88 @@ test('插件拒绝默认 DSH 目录、重定向和共用数据库', async t => {
       send('tool','tool','工具噪声');
       send('user','assistant','伪造噪声');
       send('fish-soul/proactive','user','后台噪声');
-      send('user','user','真实提问');
+      inbox({agent:{id},message:{role:'user',source:{kind:'user'},content:[
+        {type:'text',text:'真实提问'}, {type:'text',text:'注入噪声',injected:true},
+        {type:'text',text:'混入噪声',source:{kind:'runtime-context'}}
+      ]}});
       buildContextBlock({sessionId:id});
       gateway.soul.archiveDesktop(c,'真实回答',id,'answer');
       assert.deepEqual(journal.take(c).map(l=>l.text),['真实提问','真实回答']);
     } finally { gateway.bound.delete(id); }
+  });
+  await t.test('Token 设置按整组校验，兼容旧页面，跨站或不完整提交都不改变现状',async()=>{
+    const url='/context-layers';
+    const base=await route(url);
+    assert.equal(base.tokens.total,2400);
+    assert.equal(base.tokens.delta,true);
+    const good={...base.settings,budget:1500,tokens:{...base.tokens,total:420,group:0,delta:false}};
+    for (const tokens of [null,[],{total:1800},{...base.tokens,foo:true},{...base.tokens,delta:1},
+      {...base.tokens,connect:-1},{...base.tokens,summary:4097}]) {
+      assert.equal((await route(url,{...good,tokens})).status,400);
+    }
+    assert.equal((await route(url,good,'cross-site')).status,403);
+    assert.deepEqual((await route(url)).settings,base.settings);
+    assert.deepEqual((await route(url)).tokens,base.tokens);
+    assert.deepEqual((await route(url,good)).tokens,good.tokens);
+    assert.deepEqual((await route(url,base.settings)).tokens,good.tokens);
+    assert.deepEqual((await route(url,{...base.settings,tokens:base.tokens})).tokens,base.tokens);
+  });
+
+  await t.test('同会话重复命中只引用一次，不强化旧行，替换后恢复原文，满窗保留身份与权限',async()=>{
+    const sid='budget-delta', url='/context-layers';
+    await route('/hippocampus',mode('hybrid'));
+    const base=await route(url);
+    const fact='青桔书店门口有一座紫色风车。';
+    const mid=add(fact);
+    const count=()=>db.prepare('SELECT recall_count AS n FROM memory WHERE id=?').get(mid).n;
+    const messages=[];
+    const host={id:sid,surface:{replaceGeneration:0},deriveMessages:()=>messages,
+      requestHeader:()=>({config:{provider:'mock',model:'demo',maxTokens:1000},tools:[]})};
+    let measured=100;
+    ctx.tokenMeter={measure:()=>({totalTokens:measured})};
+    const args={session:host,agent:{id:sid,session:host},modelInfo:{context:{contextWindow:8192}}};
+    async function next() {
+      gateway.turns.set(sid,{channelId});
+      await beginTurn(sid,{channel:'qq-private',channelId,speakers:[{person,text:'青桔书店'}],desktop:true});
+      const text=buildContextBlock(args);
+      assert.equal(buildContextBlock(args),text);
+      messages.push({role:'user',source:{kind:'runtime-context',form:'snapshot',sections:[{name:'fish-soul',text}]},
+        content:[{type:'text',text}]});
+      return text;
+    }
+    try {
+      const first=await next();
+      assert.ok(first.includes(fact));
+      const before=count();
+      const second=await next();
+      const tag=first.split('\n').find(line=>line.includes(fact)).match(/〔忆[0-9a-f]+〕/)[0];
+      assert.ok(second.includes(tag) && !second.includes(fact));
+      assert.equal(count(),before);
+      const diag=(await route(url)).last.tokens;
+      assert.equal(diag.source,'host');
+      assert.equal(diag.skipped,second.match(/沿用旧快照记忆行/g).length);
+      assert.equal(diag.reserved,1000);
+      assert.doesNotMatch(JSON.stringify(diag),/青桔|紫色|〔忆|budget-delta|private:demo/);
+      ++host.surface.replaceGeneration;
+      messages.length=0;
+      assert.ok((await next()).includes(fact));
+      assert.ok((await route(url)).last.tokens.invalidated>0);
+      measured=8000;
+      const tight=await next();
+      assert.doesNotMatch(tight,/紫色风车|沿用旧快照/);
+      assert.match(tight,/当前说话人/);
+      assert.match(tight,/私密档案测试句/);
+      assert.equal((await route(url)).last.tokens.limit,0);
+      measured=100;
+      await route(url,{...base.settings,tokens:{...base.tokens,delta:false}});
+      const full=await next();
+      assert.ok(full.includes(fact));
+      assert.doesNotMatch(full,/〔忆/);
+    } finally {
+      delete ctx.tokenMeter;
+      gateway.turns.delete(sid);
+      await route(url,{...base.settings,tokens:base.tokens});
+    }
   });
   assert.deepEqual(attempts, []);
   assert.deepEqual(problems, []);

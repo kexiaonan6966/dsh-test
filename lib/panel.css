@@ -1181,6 +1181,18 @@ html[data-ds-theme-source] body:not([data-ds-dark-theme]) :is(.fs,.fs-page-shell
 .fp-layers progress::-webkit-progress-value{background:var(--fp-chart);border-radius:6px}
 .fp-layer-counts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px 20px;margin-bottom:12px}
 .fp-layer-counts b{color:var(--fp-ink);font-size:15px;font-weight:600}
+.fp-token-settings,.fp-token-usage{border-top:1px solid var(--fp-line);margin-top:16px;padding-top:16px}
+.fp-layers h4{font-size:14px;font-weight:600;color:var(--fp-ink);margin:0;line-height:1.6}
+.fp-token-settings p,.fp-token-usage p{font-size:13px;line-height:1.7;margin:5px 0 12px}
+.fp-token-settings .fs-fold{margin-bottom:16px;background:var(--fp-card);box-shadow:none;border-color:var(--fp-line)}
+.fp-token-settings summary.fs-fold-head{font-size:14px;color:var(--fp-ink);min-height:44px}
+.fp-token-settings .fs-fold-meta{color:var(--fp-muted)}
+.fp-token-settings .fs-fold-body{padding-top:8px}
+.fp-token-settings .fs-fold-body .fp-layer-fields{margin:0 0 6px}
+.fp-token-usage .fp-layer-meter{margin-top:0}
+.fp-token-usage .fp-chip{margin-inline-start:8px}
+.fp-token-counts{grid-template-columns:repeat(3,minmax(0,1fr));margin-top:10px}
+.fp-token-counts>span{flex-wrap:wrap;overflow-wrap:anywhere}
 @container (max-width:680px){
   .fp-layer-fields{grid-template-columns:minmax(0,1fr);gap:9px}
   .fp-layer-field{padding:11px 13px}
