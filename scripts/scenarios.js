@@ -3,6 +3,7 @@ import { insertMemory } from '../lib/soul-memory.js';
 import { createHippocampus, linkMemories } from '../lib/hippocampus/index.js';
 import { createContextManager } from '../lib/hippocampus/context-window.js';
 import { previewModes } from '../lib/hippocampus/preview.js';
+import { seedWiki } from '../lib/hippocampus/wiki.js';
 
 export const now = Date.UTC(2026, 10, 2, 12);
 export const clock = { now: () => now };
@@ -87,6 +88,18 @@ export function scenarios() {
     for (let i=0; i<300; i++) history.record(scope.channelId,{ownerId:scope.ownerId,who:i!==11 && i%2?'鱼':'主人',self:i!==11 && !!(i%2),
       text:i===11?'约好周六清晨五点半出发。':i>=292?recent[i-292]:'随便聊聊 '+i});
     return {history};
+  });
+  run('终于结束了', '终于结束了。', '上一句提到了准考证。考试目标有主题和正文两份依据，熬夜只是一条可能相关的背景。单凭这句话不会把考试标成已完成。', ({db,add}) => {
+    for (const text of ['为资格考试打印了准考证。','希望顺利通过资格考试。','最近经常熬夜复习。']) {
+      seedWiki(db,add(text),{topic:'资格考试'},now);
+    }
+    return {context:['主人：我找到准考证了。']};
+  });
+  run('多想一步', '那盏灯笼呢？', '只在本例打开实验开关。灯笼和散步、散步和木桥分别有确认关联，灯笼和木桥之间只有间接线索。', ({add,link}) => {
+    const a = add('买了盏灯笼。'), b = add('想去散步。'), c = add('喜欢湖边的木桥。');
+    link(a,b);
+    link(b,c);
+    return {connectTwoHop:true};
   });
   return cases;
 }

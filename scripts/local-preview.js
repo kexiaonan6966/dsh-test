@@ -7,7 +7,7 @@ import { isGroupChannelId } from '../lib/gateway-util.js';
 import { readOnlySnapshot, defaultSource } from './snapshot.js';
 
 const names = { original:'原始', hybrid:'混合', enhanced:'增强', direct:'直接', episode:'小结',
-  handoff:'交接', recent:'近期', connect:'已确认', suggestion:'可能相关' };
+  handoff:'交接', recent:'近期', connect:'强关联', suggestion:'可能相关' };
 const clean = text => String(text).replace(/[\x00-\x1F\x7F-\x9F\u202A-\u202E\u2066-\u2069]/gu, ' ').slice(0,180);
 
 async function compare(db, prompt) {
@@ -27,7 +27,7 @@ async function compare(db, prompt) {
     if (cmd) {
       try {
         const changed = (cmd[1] === '+' ? linkMemories : unlinkMemories)(db,scope,{ fromId:Number(cmd[2]),toId:Number(cmd[3]) });
-        console.log(changed ? '本次试验的关联已更新。' : '没有这条已确认关联。');
+        console.log(changed ? '本次试验的关联已更新。' : '这对记忆已停用关联。');
       } catch { console.log('只能连接同一主人私聊的两条有效记忆。'); }
       continue;
     }

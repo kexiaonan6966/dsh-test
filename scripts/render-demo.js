@@ -5,17 +5,20 @@ const escape = value => String(value ?? '').replace(/[&<>"']/g, ch => ({
 
 const modes = [
   ['original', '原始模式', '原有排序和小结，限定当前聊天'],
-  ['hybrid', '混合模式', '优先匹配，最多带出一条已确认关联'],
-  ['enhanced', '增强模式', '可带出两条关联，也能提示相近话题']
+  ['hybrid', '混合模式', '最多补一条手动确认或有证据的关联'],
+  ['enhanced', '增强模式', '最多补两条，其中弱联想最多一条']
 ];
 const layers = new Map([
   ['direct', '直接匹配'], ['episode', '聊天小结'], ['handoff', '会话交接'],
   ['brief', '较早要点'], ['quote', '近期原话'], ['recent', '最近重要'], ['connect', '已确认关联'], ['suggestion', '可能相关']
 ]);
 
-function entry({ layer, id, text, viaId }) {
-  const tag = layers.get(layer) ?? '记忆';
-  const via = viaId == null ? '' : `<span class="via">#${escape(viaId)} → </span>`;
+const relationLabels = new Map([['goal','相关目标'],['event','相关事件'],['promise','相关约定'],['status','状态更新']]);
+function entry({ layer, id, text, viaId, basis, relation, bridgeId }) {
+  const tag = basis === 'two_hop' ? '两跳 · 未确认' : basis === 'topic' ? '同主题 · 未确认' :
+    basis === 'topic_text' ? '自动 · ' + (relationLabels.get(relation) ?? '主题与正文') :
+    basis === 'utterance' ? '同句提及' : layers.get(layer) ?? '记忆';
+  const via = viaId == null ? '' : `<span class="via">#${escape(viaId)} → ${bridgeId ? '#'+escape(bridgeId)+' → ' : ''}</span>`;
   return `<li><button type="button" class="memory ${layers.has(layer) ? layer : ''}"
     data-id="${escape(id)}" aria-pressed="false">
     <span class="meta"><span class="tag">${tag}</span><span class="path">${via}#${escape(id)}</span></span>
@@ -177,8 +180,9 @@ function controls() {
 }
 
 export function renderDemo({ version, cases }) {
+  const first = Math.max(0,cases.findIndex(c=>c.title==='终于结束了'));
   const tabs = cases.map((item, i) => `<label>
-    <input class="sr" type="radio" name="scenario" value="${i}" aria-controls="case-${i}" ${i === 0 ? 'checked' : ''}>
+    <input class="sr" type="radio" name="scenario" value="${i}" aria-controls="case-${i}" ${i === first ? 'checked' : ''}>
     <span><b class="num">${String(i + 1).padStart(2, '0')}</b>${escape(item.title)}</span>
   </label>`).join('');
   return `<!doctype html>
@@ -209,7 +213,7 @@ export function renderDemo({ version, cases }) {
   ${cases.map(scenario).join('') || '<p>还没有可展示的场景。</p>'}
   <div class="guide"><span class="interactive">选中一条记忆，可在各模式中同时标出它。再次点击即可取消。</span>
   <span>箭头从触发联想的记忆指向关联记录。</span></div>
-  <footer><strong>怎么看联想？</strong>「已确认关联」表示两条记忆之间已建立联系。「可能相关」仅根据共同话题推测，本次不会写入长期记忆。两者都不表示因果关系。</footer>
+  <footer><strong>怎么看联想？</strong>实线卡片显示直接命中和强关联。虚线卡片是本轮的弱联想，不用它断定事实或主动提起。两跳默认关闭，只有最后一个场景开启。任何关联都不表示因果关系。</footer>
 </main>
 <script>(${controls.toString()})();</script>
 </body>

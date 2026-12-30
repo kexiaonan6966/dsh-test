@@ -100,7 +100,7 @@ footer strong{color:#304e49}
       <svg aria-hidden="true" viewBox="0 0 36 36" fill="none"><rect width="36" height="36" rx="11" fill="#154e47"/>
       <path d="M6 18Q14 7 24 17L30 12L29 24L24 19Q14 29 6 18" fill="#ffe3b9"/><circle cx="12" cy="17" r="1.4" fill="#154e47"/>
       <circle cx="8" cy="10" r="2" fill="#f18b56"/></svg>
-      飞鱼 · 记忆实验室 <span class="version">v0.20.6-plus.6</span>
+      飞鱼 · 记忆实验室 <span class="version">v1.0.8</span>
     </div>
     <span class="offline">独立离线演示</span>
   </div>
@@ -123,7 +123,7 @@ footer strong{color:#304e49}
   </g>
 </svg></div>
   <fieldset><legend>选择对话场景</legend><label>
-    <input class="sr" type="radio" name="scenario" value="0" aria-controls="case-0" checked>
+    <input class="sr" type="radio" name="scenario" value="0" aria-controls="case-0" >
     <span><b class="num">01</b>又加班了</span>
   </label><label>
     <input class="sr" type="radio" name="scenario" value="1" aria-controls="case-1" >
@@ -143,6 +143,12 @@ footer strong{color:#304e49}
   </label><label>
     <input class="sr" type="radio" name="scenario" value="6" aria-controls="case-6" >
     <span><b class="num">07</b>长聊换窗口</span>
+  </label><label>
+    <input class="sr" type="radio" name="scenario" value="7" aria-controls="case-7" checked>
+    <span><b class="num">08</b>终于结束了</span>
+  </label><label>
+    <input class="sr" type="radio" name="scenario" value="8" aria-controls="case-8" >
+    <span><b class="num">09</b>多想一步</span>
   </label></fieldset>
   <span class="sr" role="status" aria-live="polite"></span>
   <section class="scenario" id="case-0" aria-label="又加班了">
@@ -159,7 +165,7 @@ footer strong{color:#304e49}
   </button></li></ol>
     </article><article class="hybrid">
       <header><h3>混合模式</h3><span>2 条</span></header>
-      <p class="hint">优先匹配，最多带出一条已确认关联</p>
+      <p class="hint">最多补一条手动确认或有证据的关联</p>
       <ol><li><button type="button" class="memory direct"
     data-id="1" aria-pressed="false">
     <span class="meta"><span class="tag">直接匹配</span><span class="path">#1</span></span>
@@ -171,7 +177,7 @@ footer strong{color:#304e49}
   </button></li></ol>
     </article><article class="enhanced">
       <header><h3>增强模式</h3><span>3 条</span></header>
-      <p class="hint">可带出两条关联，也能提示相近话题</p>
+      <p class="hint">最多补两条，其中弱联想最多一条</p>
       <ol><li><button type="button" class="memory direct"
     data-id="1" aria-pressed="false">
     <span class="meta"><span class="tag">直接匹配</span><span class="path">#1</span></span>
@@ -204,7 +210,7 @@ footer strong{color:#304e49}
   </button></li></ol>
     </article><article class="hybrid">
       <header><h3>混合模式</h3><span>1 条</span></header>
-      <p class="hint">优先匹配，最多带出一条已确认关联</p>
+      <p class="hint">最多补一条手动确认或有证据的关联</p>
       <ol><li><button type="button" class="memory handoff"
     data-id="2" aria-pressed="false">
     <span class="meta"><span class="tag">会话交接</span><span class="path">#2</span></span>
@@ -212,7 +218,7 @@ footer strong{color:#304e49}
   </button></li></ol>
     </article><article class="enhanced">
       <header><h3>增强模式</h3><span>1 条</span></header>
-      <p class="hint">可带出两条关联，也能提示相近话题</p>
+      <p class="hint">最多补两条，其中弱联想最多一条</p>
       <ol><li><button type="button" class="memory handoff"
     data-id="2" aria-pressed="false">
     <span class="meta"><span class="tag">会话交接</span><span class="path">#2</span></span>
@@ -229,7 +235,7 @@ footer strong{color:#304e49}
       <p class="empty">这次没有选中记忆</p>
     </article><article class="hybrid">
       <header><h3>混合模式</h3><span>1 条</span></header>
-      <p class="hint">优先匹配，最多带出一条已确认关联</p>
+      <p class="hint">最多补一条手动确认或有证据的关联</p>
       <ol><li><button type="button" class="memory recent"
     data-id="1" aria-pressed="false">
     <span class="meta"><span class="tag">最近重要</span><span class="path">#1</span></span>
@@ -237,7 +243,7 @@ footer strong{color:#304e49}
   </button></li></ol>
     </article><article class="enhanced">
       <header><h3>增强模式</h3><span>2 条</span></header>
-      <p class="hint">可带出两条关联，也能提示相近话题</p>
+      <p class="hint">最多补两条，其中弱联想最多一条</p>
       <ol><li><button type="button" class="memory recent"
     data-id="1" aria-pressed="false">
     <span class="meta"><span class="tag">最近重要</span><span class="path">#1</span></span>
@@ -262,7 +268,7 @@ footer strong{color:#304e49}
   </button></li></ol>
     </article><article class="hybrid">
       <header><h3>混合模式</h3><span>1 条</span></header>
-      <p class="hint">优先匹配，最多带出一条已确认关联</p>
+      <p class="hint">最多补一条手动确认或有证据的关联</p>
       <ol><li><button type="button" class="memory direct"
     data-id="1" aria-pressed="false">
     <span class="meta"><span class="tag">直接匹配</span><span class="path">#1</span></span>
@@ -270,7 +276,7 @@ footer strong{color:#304e49}
   </button></li></ol>
     </article><article class="enhanced">
       <header><h3>增强模式</h3><span>2 条</span></header>
-      <p class="hint">可带出两条关联，也能提示相近话题</p>
+      <p class="hint">最多补两条，其中弱联想最多一条</p>
       <ol><li><button type="button" class="memory direct"
     data-id="1" aria-pressed="false">
     <span class="meta"><span class="tag">直接匹配</span><span class="path">#1</span></span>
@@ -299,7 +305,7 @@ footer strong{color:#304e49}
   </button></li></ol>
     </article><article class="hybrid">
       <header><h3>混合模式</h3><span>2 条</span></header>
-      <p class="hint">优先匹配，最多带出一条已确认关联</p>
+      <p class="hint">最多补一条手动确认或有证据的关联</p>
       <ol><li><button type="button" class="memory direct"
     data-id="1" aria-pressed="false">
     <span class="meta"><span class="tag">直接匹配</span><span class="path">#1</span></span>
@@ -311,7 +317,7 @@ footer strong{color:#304e49}
   </button></li></ol>
     </article><article class="enhanced">
       <header><h3>增强模式</h3><span>2 条</span></header>
-      <p class="hint">可带出两条关联，也能提示相近话题</p>
+      <p class="hint">最多补两条，其中弱联想最多一条</p>
       <ol><li><button type="button" class="memory direct"
     data-id="1" aria-pressed="false">
     <span class="meta"><span class="tag">直接匹配</span><span class="path">#1</span></span>
@@ -332,11 +338,11 @@ footer strong{color:#304e49}
       <p class="empty">这次没有选中记忆</p>
     </article><article class="hybrid">
       <header><h3>混合模式</h3><span>0 条</span></header>
-      <p class="hint">优先匹配，最多带出一条已确认关联</p>
+      <p class="hint">最多补一条手动确认或有证据的关联</p>
       <p class="empty">这次没有选中记忆</p>
     </article><article class="enhanced">
       <header><h3>增强模式</h3><span>0 条</span></header>
-      <p class="hint">可带出两条关联，也能提示相近话题</p>
+      <p class="hint">最多补两条，其中弱联想最多一条</p>
       <p class="empty">这次没有选中记忆</p>
     </article></div>
   </section><section class="scenario" id="case-6" aria-label="长聊换窗口">
@@ -349,7 +355,7 @@ footer strong{color:#304e49}
       <p class="empty">这次没有选中记忆</p>
     </article><article class="hybrid">
       <header><h3>混合模式</h3><span>9 条</span></header>
-      <p class="hint">优先匹配，最多带出一条已确认关联</p>
+      <p class="hint">最多补一条手动确认或有证据的关联</p>
       <ol><li><button type="button" class="memory brief"
     data-id="S1" aria-pressed="false">
     <span class="meta"><span class="tag">较早要点</span><span class="path">#S1</span></span>
@@ -389,7 +395,7 @@ footer strong{color:#304e49}
   </button></li></ol>
     </article><article class="enhanced">
       <header><h3>增强模式</h3><span>9 条</span></header>
-      <p class="hint">可带出两条关联，也能提示相近话题</p>
+      <p class="hint">最多补两条，其中弱联想最多一条</p>
       <ol><li><button type="button" class="memory brief"
     data-id="S1" aria-pressed="false">
     <span class="meta"><span class="tag">较早要点</span><span class="path">#S1</span></span>
@@ -428,10 +434,92 @@ footer strong{color:#304e49}
     <span class="text">鱼「那我带热茶。」</span>
   </button></li></ol>
     </article></div>
+  </section><section class="scenario" id="case-7" aria-label="终于结束了">
+    <h2 class="fallback">终于结束了</h2>
+    <div class="prompt"><span>你说</span><div><h2>终于结束了。</h2>
+      <p>上一句提到了准考证。考试目标有主题和正文两份依据，熬夜只是一条可能相关的背景。单凭这句话不会把考试标成已完成。</p></div></div>
+    <div class="grid"><article class="original">
+      <header><h3>原始模式</h3><span>1 条</span></header>
+      <p class="hint">原有排序和小结，限定当前聊天</p>
+      <ol><li><button type="button" class="memory direct"
+    data-id="1" aria-pressed="false">
+    <span class="meta"><span class="tag">直接匹配</span><span class="path">#1</span></span>
+    <span class="text">为资格考试打印了准考证。</span>
+  </button></li></ol>
+    </article><article class="hybrid">
+      <header><h3>混合模式</h3><span>2 条</span></header>
+      <p class="hint">最多补一条手动确认或有证据的关联</p>
+      <ol><li><button type="button" class="memory direct"
+    data-id="1" aria-pressed="false">
+    <span class="meta"><span class="tag">直接匹配</span><span class="path">#1</span></span>
+    <span class="text">为资格考试打印了准考证。</span>
+  </button></li><li><button type="button" class="memory connect"
+    data-id="2" aria-pressed="false">
+    <span class="meta"><span class="tag">自动 · 相关目标</span><span class="path"><span class="via">#1 → </span>#2</span></span>
+    <span class="text">希望顺利通过资格考试。</span>
+  </button></li></ol>
+    </article><article class="enhanced">
+      <header><h3>增强模式</h3><span>3 条</span></header>
+      <p class="hint">最多补两条，其中弱联想最多一条</p>
+      <ol><li><button type="button" class="memory direct"
+    data-id="1" aria-pressed="false">
+    <span class="meta"><span class="tag">直接匹配</span><span class="path">#1</span></span>
+    <span class="text">为资格考试打印了准考证。</span>
+  </button></li><li><button type="button" class="memory connect"
+    data-id="2" aria-pressed="false">
+    <span class="meta"><span class="tag">自动 · 相关目标</span><span class="path"><span class="via">#1 → </span>#2</span></span>
+    <span class="text">希望顺利通过资格考试。</span>
+  </button></li><li><button type="button" class="memory suggestion"
+    data-id="3" aria-pressed="false">
+    <span class="meta"><span class="tag">同主题 · 未确认</span><span class="path"><span class="via">#1 → </span>#3</span></span>
+    <span class="text">最近经常熬夜复习。</span>
+  </button></li></ol>
+    </article></div>
+  </section><section class="scenario" id="case-8" aria-label="多想一步">
+    <h2 class="fallback">多想一步</h2>
+    <div class="prompt"><span>你说</span><div><h2>那盏灯笼呢？</h2>
+      <p>只在本例打开实验开关。灯笼和散步、散步和木桥分别有确认关联，灯笼和木桥之间只有间接线索。</p></div></div>
+    <div class="grid"><article class="original">
+      <header><h3>原始模式</h3><span>1 条</span></header>
+      <p class="hint">原有排序和小结，限定当前聊天</p>
+      <ol><li><button type="button" class="memory direct"
+    data-id="1" aria-pressed="false">
+    <span class="meta"><span class="tag">直接匹配</span><span class="path">#1</span></span>
+    <span class="text">买了盏灯笼。</span>
+  </button></li></ol>
+    </article><article class="hybrid">
+      <header><h3>混合模式</h3><span>2 条</span></header>
+      <p class="hint">最多补一条手动确认或有证据的关联</p>
+      <ol><li><button type="button" class="memory direct"
+    data-id="1" aria-pressed="false">
+    <span class="meta"><span class="tag">直接匹配</span><span class="path">#1</span></span>
+    <span class="text">买了盏灯笼。</span>
+  </button></li><li><button type="button" class="memory connect"
+    data-id="2" aria-pressed="false">
+    <span class="meta"><span class="tag">已确认关联</span><span class="path"><span class="via">#1 → </span>#2</span></span>
+    <span class="text">想去散步。</span>
+  </button></li></ol>
+    </article><article class="enhanced">
+      <header><h3>增强模式</h3><span>3 条</span></header>
+      <p class="hint">最多补两条，其中弱联想最多一条</p>
+      <ol><li><button type="button" class="memory direct"
+    data-id="1" aria-pressed="false">
+    <span class="meta"><span class="tag">直接匹配</span><span class="path">#1</span></span>
+    <span class="text">买了盏灯笼。</span>
+  </button></li><li><button type="button" class="memory connect"
+    data-id="2" aria-pressed="false">
+    <span class="meta"><span class="tag">已确认关联</span><span class="path"><span class="via">#1 → </span>#2</span></span>
+    <span class="text">想去散步。</span>
+  </button></li><li><button type="button" class="memory suggestion"
+    data-id="3" aria-pressed="false">
+    <span class="meta"><span class="tag">两跳 · 未确认</span><span class="path"><span class="via">#1 → #2 → </span>#3</span></span>
+    <span class="text">喜欢湖边的木桥。</span>
+  </button></li></ol>
+    </article></div>
   </section>
   <div class="guide"><span class="interactive">选中一条记忆，可在各模式中同时标出它。再次点击即可取消。</span>
   <span>箭头从触发联想的记忆指向关联记录。</span></div>
-  <footer><strong>怎么看联想？</strong>「已确认关联」表示两条记忆之间已建立联系。「可能相关」仅根据共同话题推测，本次不会写入长期记忆。两者都不表示因果关系。</footer>
+  <footer><strong>怎么看联想？</strong>实线卡片显示直接命中和强关联。虚线卡片是本轮的弱联想，不用它断定事实或主动提起。两跳默认关闭，只有最后一个场景开启。任何关联都不表示因果关系。</footer>
 </main>
 <script>(function controls() {
   const all = selector => [...document.querySelectorAll(selector)];

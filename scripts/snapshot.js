@@ -12,7 +12,9 @@ export function readOnlySnapshot(path, target) {
   try {
     source.exec('PRAGMA query_only=ON; PRAGMA temp_store=MEMORY; PRAGMA trusted_schema=OFF; BEGIN;');
     check(source.prepare('PRAGMA query_only').get().query_only === 1, '只读保护未生效');
-    const cols = 'id,character_id,owner_id,channel,channel_id,kind,content,keywords,importance,emotion,created_at,updated_at,valid_to,superseded_by,status,visibility,about,recall_count,last_recalled_at,importance_locked,importance_auto_recalled,evidence';
+    const available = new Set(source.prepare('PRAGMA table_info(memory)').all().map(c => c.name));
+    const extra = ['wiki_topic','verified_at','event_state','event_due_at','invalid_kind'].filter(c => available.has(c));
+    const cols = ['id,character_id,owner_id,channel,channel_id,kind,content,keywords,importance,emotion,created_at,updated_at,valid_to,superseded_by,status,visibility,about,recall_count,last_recalled_at,importance_locked,importance_auto_recalled,evidence', ...extra].join(',');
     const put = target.prepare('INSERT INTO memory ('+cols+') VALUES ('+cols.split(',').map(()=>'?').join(',')+')');
     target.exec('BEGIN');
     const records = source.prepare('SELECT '+cols+' FROM memory ORDER BY id');

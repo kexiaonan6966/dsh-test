@@ -457,6 +457,112 @@ test('插件拒绝默认 DSH 目录、重定向和共用数据库', async t => {
       await route(url,{...base.settings,tokens:base.tokens});
     }
   });
+  await t.test('真实 Wiki 路由与工具共用同一条事件，拒绝跨域、跨人、过期编辑及人工保护覆盖',async()=>{
+    const sid = 'wiki-life', local = {ownerId,channelId};
+    const get = () => route('/wiki?' + new URLSearchParams({...local,topic:'合唱团'}));
+    const edit = (row,action,extra={}) => route('/wiki',{...local,id:row.id,revision:row.revision,action,...extra});
+    const content = '周五参加合唱排练。';
+    const args = {content,kind:'event',topic:'合唱团',eventState:'planned',eventAtIso:'2031-04-05T19:00',
+      dueInMinutes:90,proactiveReason:'合唱前热身'};
+    await chat(sid,channelId,person,'记住周五练歌，提前提醒我。');
+    const text = await tool(sid,'remember',args);
+    assert.match(text,/已记住.*登记到期提醒/);
+    const id = Number(text.match(/#(\d+)/)[1]);
+    const reminder = () => db.prepare('SELECT * FROM pending WHERE memory_id=?').get(id);
+    assert.equal(reminder().status,'pending');
+    assert.equal((await route('/wiki',null,'cross-site')).status,403);
+    assert.equal((await route('/wiki',{...local,id,action:'archive'},'cross-site')).status,403);
+    assert.ok((await route('/wiki')).scopes.some(s=>s.ownerId===ownerId && s.channelId===channelId));
+    const [first] = (await get()).items;
+    assert.equal(first.id,id);
+    assert.equal(first.dueAt,Date.parse('2031-04-05T19:00+08:00'));
+    assert.notEqual(first.dueAt,reminder().due_at);
+    assert.equal((await edit(first,'archive',{ownerId:friendId})).status,400);
+    assert.equal((await edit(first,'event',{eventState:'invalid',dueAt:null})).status,400);
+    const progress = {content,kind:'event',eventId:id,eventState:'ongoing'};
+    await chat(sid,friendChannel,friend,'练歌');
+    assert.match(await tool(sid,'remember',progress),/未更新/);
+    await chat(sid,channelId,person,'排练开始了');
+    assert.match(await tool(sid,'remember',{...progress,content:'错了'}),/未更新/);
+    assert.match(await tool(sid,'remember',progress),/已确认事件/);
+    assert.equal((await edit(first,'archive')).status,400);
+    assert.match(await tool(sid,'recall',{query:'有哪些待办'}),/进行中.*合唱排练/);
+    gateway.turns.set(sid,{channelId});
+    try {
+      db.prepare('UPDATE pending SET due_at=? WHERE memory_id=?').run(now-1,id);
+      const before = await chat(sid,channelId,person,'合唱团');
+      assert.match(before,/合唱前热身/);
+      assert.match(before,/进行中/);
+      const [live] = (await get()).items;
+      const close = await edit(live,'event',{eventState:'completed',dueAt:live.dueAt});
+      assert.equal(close.ok,true);
+      assert.deepEqual(Object.keys(close).sort(),['id','ok','status']);
+      const after = buildContextBlock({sessionId:sid});
+      assert.match(after,/已完成.*合唱排练/);
+      assert.doesNotMatch(after,/合唱前热身/);
+      assert.equal(reminder().status,'dropped');
+      assert.match(await tool(sid,'remember',progress),/未更新/);
+      assert.doesNotMatch(await tool(sid,'recall',{query:'有哪些待办'}),/合唱排练/);
+      const repeat = await tool(sid,'remember',args);
+      assert.match(repeat,/已记住/);
+      const other = Number(repeat.match(/#(\d+)/)[1]);
+      assert.notEqual(other,id);
+      assert.match(await tool(sid,'remember',{...progress,eventId:other,eventState:'cancelled'}),/已确认事件/);
+      assert.equal(db.prepare('SELECT status FROM pending WHERE memory_id=?').get(other).status,'dropped');
+      const fact = await route('/wiki',{...local,action:'create',kind:'fact',topic:'合唱团',visibility:'private',content:'排练室在二楼'});
+      const current = (await get()).items.find(x=>x.id===fact.id);
+      const revised = await edit(current,'revise',{content:'排练室在三楼'});
+      assert.ok(revised.ok && revised.id!==fact.id);
+      assert.equal((await get()).items.find(x=>x.id===revised.id).versions[0].id,fact.id);
+    } finally { gateway.turns.delete(sid); }
+  });
+  await t.test('Connect 管理接口、实验开关和同轮缓存一起响应解除、更正及隐桥失效',async()=>{
+    const sid='connect-live', c='private:connect', url='/hippocampus';
+    const remember = (content,kind='event',evidence='') => insertMemory(db,null,{
+      ownerId,channelId:c,channel:'qq-private',kind,content,importance:1,evidence
+    },now);
+    const a=remember('灯笼'), b=remember('准备散步','feeling','不带出这段发言'),
+      d=remember('湖边木桥','feeling');
+    const pair=(fromId,toId,action='link')=>({ownerId,fromId,toId,action});
+    const base=await route('/context-layers');
+    const setTwoHop=connectTwoHop=>route('/context-layers',{...base.settings,connectTwoHop,
+      tokens:{...base.tokens,connect:160,delta:false}});
+    await route(url,mode('enhanced'));
+    assert.equal((await route(url,{...pair(a,b),relation:'任意指令'})).status,400);
+    assert.equal((await route(url,{...pair(a,b),relation:'goal'})).changed,true);
+    assert.equal((await route(url,pair(b,d))).changed,true);
+    assert.equal((await route(url,pair(a,b,'inspect'),'cross-site')).status,403);
+    const check=await route(url,pair(a,b,'inspect'));
+    assert.equal(check.type,'相关目标');
+    assert.equal(check.basis,'manual');
+    assert.doesNotMatch(JSON.stringify(check),/准备散步|不带出/);
+    assert.equal((await route(url,pair(a,d,'inspect'))).basis,'none');
+    gateway.turns.set(sid,{channelId:c});
+    try {
+      const start=()=>chat(sid,c,person,'灯笼');
+      const again=()=>buildContextBlock({sessionId:sid});
+      const first=await start();
+      assert.match(first,/相关目标.*准备散步/);
+      assert.doesNotMatch(first,/湖边木桥|不带出这段发言/);
+      assert.equal((await setTwoHop(true)).ok,true);
+      assert.equal((await route(url,pair(a,d,'inspect'))).basis,'two_hop');
+      const next=await start();
+      assert.match(next,/两跳未经确认.*湖边木桥/);
+      assert.equal(again(),next);
+      await route(url,pair(a,d,'unlink'));
+      assert.equal((await route(url,pair(d,a,'inspect'))).basis,'disabled');
+      assert.doesNotMatch(again(),/湖边木桥/);
+      const e=remember('山谷清风','feeling');
+      await route(url,pair(b,e));
+      assert.match(again(),/山谷清风/);
+      db.prepare("UPDATE memory SET evidence='已改来源' WHERE id=?").run(b);
+      assert.doesNotMatch(again(),/准备散步|湖边木桥|山谷清风/);
+      assert.equal(db.prepare('SELECT sum(recall_count) n FROM memory WHERE id IN (?,?,?)').get(b,d,e).n,0);
+    } finally {
+      gateway.turns.delete(sid);
+      await route('/context-layers',{...base.settings,tokens:base.tokens,connectTwoHop:base.connectTwoHop});
+    }
+  });
   assert.deepEqual(attempts, []);
   assert.deepEqual(problems, []);
 });

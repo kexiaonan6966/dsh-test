@@ -14,7 +14,7 @@ function fixture(t) {
 	db.exec(`CREATE TABLE memory (
 		id INTEGER PRIMARY KEY, character_id TEXT, owner_id TEXT, channel_id TEXT,
 		visibility TEXT, kind TEXT, status TEXT, valid_to INTEGER, superseded_by INTEGER, created_at INTEGER,
-		importance INTEGER, content TEXT, recall_count INTEGER DEFAULT 0
+		importance INTEGER, content TEXT, recall_count INTEGER DEFAULT 0, event_state TEXT NOT NULL DEFAULT ''
 	)`);
 	initContinuity(db);
 	const insert = db.prepare(`INSERT INTO memory

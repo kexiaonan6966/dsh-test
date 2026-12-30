@@ -116,9 +116,12 @@ test('高频称呼不触发自动联想，过期、未来记录和无效模式�
   assert.throws(() => parseMode('custom'));
 });
 
-test('七个演示场景取自三种真实检索结果，页面转义文本，未引入外部资源', () => {
+test('九个演示场景取自三种真实检索结果，页面转义文本，未引入外部资源', () => {
   const cases = scenarios();
-  assert.deepEqual(cases.map(c=>Object.values(c.modes).map(arr=>arr.length)),[[1,2,3],[2,1,1],[0,1,2],[1,1,2],[2,2,2],[0,0,0],[0,9,9]]);
+  assert.deepEqual(cases.map(c=>Object.values(c.modes).map(arr=>arr.length)),[[1,2,3],[2,1,1],[0,1,2],[1,1,2],[2,2,2],[0,0,0],[0,9,9],[1,2,3],[1,2,3]]);
+  assert.equal(cases[7].modes.hybrid[1].relation,'goal');
+  assert.equal(cases[7].modes.enhanced[2].layer,'suggestion');
+  assert.equal(cases[8].modes.enhanced[2].basis,'two_hop');
   assert.match(cases[6].modes.hybrid[0].text,/五点半/);
   assert.doesNotMatch(JSON.stringify(cases[6].modes),/随便聊聊/);
   assert.ok(cases[4].modes.enhanced.every(v => !v.text.includes('北岸')));

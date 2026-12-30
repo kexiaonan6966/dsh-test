@@ -1,7 +1,7 @@
 {
   "name": "dsh-fish-soul-plus",
-  "version": "0.20.6-plus.6",
-  "description": "飞鱼独立实验版 · 同会话跨重启恢复、提示词缓存和分层记忆",
+  "version": "1.0.8",
+  "description": "飞鱼 Plus · 知识 Wiki、事件进度、跨重启恢复和分层记忆",
   "type": "module",
   "main": "./lib/index.js",
   "files": [

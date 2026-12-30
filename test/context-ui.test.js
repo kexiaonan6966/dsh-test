@@ -32,8 +32,8 @@ async function renderPanel(data, { original=false, reject=false }={}) {
     assert.equal(method,'POST');
     const sent = JSON.parse(body);
     posts.push(sent);
-    const { tokens, restart, ...settings } = sent;
-    return { json:async()=>reject ? {ok:false,error:'模拟保存失败'} : {ok:true,...data,settings,tokens,restart} };
+    const { tokens, restart, connectTwoHop, ...settings } = sent;
+    return { json:async()=>reject ? {ok:false,error:'模拟保存失败'} : {ok:true,...data,settings,tokens,restart,connectTwoHop} };
   }
   runInNewContext(client,{window,fetch});
   function draw() {
@@ -121,10 +121,37 @@ test('旧接口保留字符分层设置，提交体不附带 tokens', async()=>{
   const ui = await renderPanel({settings,last:latest});
   assert.equal(ui.control('total'),undefined);
   assert.equal(ui.switchFor('跨重启恢复'),undefined);
+  assert.equal(ui.switchFor('两跳联想（实验）'),undefined);
   assert.doesNotMatch(ui.text(),/Token 预算|记忆增量|追加记忆估算|KV Cache/);
   ui.edit('keepTurns','4');
   await ui.button('保存分层设置').onClick();
   assert.deepEqual(ui.posts,[{...settings,keepTurns:4}]);
+});
+
+test('实验两跳支持保存、重置与关闭，提示模式和共享额度，不改动其他开关',async()=>{
+  const label='两跳联想（实验）';
+  const ui=await renderPanel({settings,tokens,restart:true,archiveEnabled:true,connectTwoHop:false,
+    last:{...latest,counts:{connect:1,suggestion:1}}});
+  assert.equal(ui.switchFor(label).checked,false);
+  assert.match(ui.text(),/仅在增强模式生效.*混合模式每轮最多 1 条.*弱联想最多 1 条/);
+  assert.match(ui.text(),/强关联1弱联想1/);
+  ui.toggle(label);
+  ui.edit('connect','0');
+  assert.match(ui.text(),/都分配额度/);
+  ui.button('重置草稿').onClick();
+  ui.draw();
+  assert.equal(ui.switchFor(label).checked,false);
+  assert.equal(ui.button('保存分层设置').disabled,true);
+  for (const connectTwoHop of [true,false]) {
+    ui.toggle(label);
+    assert.equal(ui.button('保存分层设置').disabled,false);
+    await ui.button('保存分层设置').onClick();
+    ui.draw();
+    assert.deepEqual(ui.posts.at(-1),{...settings,tokens,restart:true,connectTwoHop});
+    assert.equal(ui.switchFor(label).checked,connectTwoHop);
+    assert.equal(ui.button('保存分层设置').disabled,true);
+  }
+  assert.match(ui.notices[0],/两跳联想仅在增强模式生效/);
 });
 
 test('跨重启恢复可以独立保存或重置，不提交存档状态或组装统计',async()=>{
