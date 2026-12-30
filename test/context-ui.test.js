@@ -32,8 +32,8 @@ async function renderPanel(data, { original=false, reject=false }={}) {
     assert.equal(method,'POST');
     const sent = JSON.parse(body);
     posts.push(sent);
-    const { tokens, ...settings } = sent;
-    return { json:async()=>reject ? {ok:false,error:'模拟保存失败'} : {ok:true,settings,tokens} };
+    const { tokens, restart, ...settings } = sent;
+    return { json:async()=>reject ? {ok:false,error:'模拟保存失败'} : {ok:true,...data,settings,tokens,restart} };
   }
   runInNewContext(client,{window,fetch});
   function draw() {
@@ -52,13 +52,14 @@ async function renderPanel(data, { original=false, reject=false }={}) {
   draw();
   const control = id=>nodes.find(n=>n.props?.id==='fp-layer-'+id)?.props;
   const button = title=>nodes.find(n=>n.type==='button' && n.children.includes(title)).props;
+  const switchFor = label=>nodes.find(n=>n.props?.label===label)?.props;
   return {
-    posts, notices, control, button, draw,
+    posts, notices, control, button, draw, switchFor,
     text:()=>nodes.filter(n=>typeof n==='string').join(''),
     meters:()=>nodes.filter(n=>n.type==='progress').map(n=>[n.props.value,n.props.max]),
     edit(key,value) { control(key).onChange({target:{value}}); draw(); },
-    toggle() {
-      const sw = nodes.find(n=>n.props?.label==='记忆增量').props;
+    toggle(label='记忆增量') {
+      const sw = switchFor(label);
       sw.onChange(!sw.checked);
       draw();
     }
@@ -119,8 +120,61 @@ test('最近一次组装区分宿主计量和本地估算，仅展示已知数�
 test('旧接口保留字符分层设置，提交体不附带 tokens', async()=>{
   const ui = await renderPanel({settings,last:latest});
   assert.equal(ui.control('total'),undefined);
-  assert.doesNotMatch(ui.text(),/Token 预算|记忆增量|追加记忆估算/);
+  assert.equal(ui.switchFor('跨重启恢复'),undefined);
+  assert.doesNotMatch(ui.text(),/Token 预算|记忆增量|追加记忆估算|KV Cache/);
   ui.edit('keepTurns','4');
   await ui.button('保存分层设置').onClick();
   assert.deepEqual(ui.posts,[{...settings,keepTurns:4}]);
+});
+
+test('跨重启恢复可以独立保存或重置，不提交存档状态或组装统计',async()=>{
+  const ui=await renderPanel({settings,tokens,restart:true,archiveEnabled:true,last:latest});
+  const label='跨重启恢复';
+  assert.equal(ui.switchFor(label).checked,true);
+  assert.doesNotMatch(ui.text(),/聊天存档未开启/);
+  assert.match(ui.text(),/关闭并保存会清除恢复标记，保留原存档/);
+  ui.toggle(label);
+  assert.equal(ui.button('保存分层设置').disabled,false);
+  ui.button('重置草稿').onClick();
+  ui.draw();
+  assert.equal(ui.switchFor(label).checked,true);
+  assert.equal(ui.posts.length,0);
+  for (const restart of [false,true]) {
+    ui.toggle(label);
+    await ui.button('保存分层设置').onClick();
+    ui.draw();
+    assert.equal(ui.switchFor(label).checked,restart);
+    assert.equal(ui.switchFor('记忆增量').checked,true);
+    assert.equal(ui.button('保存分层设置').disabled,true);
+    assert.deepEqual(ui.posts.at(-1),{...settings,tokens,restart});
+  }
+  assert.equal(ui.posts.length,2);
+  assert.doesNotMatch(ui.text(),/聊天存档未开启/);
+});
+
+test('存档未开启时只在选择恢复后提示，保存恢复选项不会开启存档',async()=>{
+  const ui=await renderPanel({settings,tokens,restart:false,archiveEnabled:false});
+  assert.doesNotMatch(ui.text(),/聊天存档未开启/);
+  ui.toggle('跨重启恢复');
+  assert.match(ui.text(),/聊天存档未开启，暂时无法跨重启恢复/);
+  await ui.button('保存分层设置').onClick();
+  ui.draw();
+  assert.deepEqual(ui.posts,[{...settings,tokens,restart:true}]);
+  assert.match(ui.text(),/聊天存档未开启/);
+  ui.toggle('跨重启恢复');
+  assert.doesNotMatch(ui.text(),/聊天存档未开启/);
+});
+
+test('跨重启统计独立于 KV Cache，区分服务未上报与实际为零，不展示原文',async()=>{
+  const last={...latest,reason:'restart',recovery:{loaded:14,covered:5,references:1,text:'原文占位'}};
+  const render=cache=>renderPanel({settings,tokens,last:{...last,cache}});
+  const stable=await render({prefix:'stable',reused:1,read:null,write:0,sessionId:'会话占位'});
+  assert.match(stable.text(),/跨重启恢复.*核验原话14宿主已覆盖5找回记忆引用1/);
+  assert.match(stable.text(),/KV Cache静态输入与上次一致同轮复用次数1缓存读取 token—缓存写入 token0/);
+  assert.doesNotMatch(stable.text(),/原文占位|会话占位/);
+  const changed=await render({prefix:'changed',reused:0,read:2048});
+  assert.match(changed.text(),/静态输入本次有变化同轮复用次数0缓存读取 token2,048缓存写入 token—/);
+  const unknown=await render({prefix:'unknown',read:-1,write:'原文占位'});
+  assert.match(unknown.text(),/静态输入宿主未提供同轮复用次数—缓存读取 token—缓存写入 token—/);
+  assert.doesNotMatch(unknown.text(),/原文占位|NaN|undefined/);
 });

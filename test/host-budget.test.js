@@ -58,6 +58,36 @@ test('组装时计入本轮工具、静态段和其他动态段，预估时不�
   assert.equal(fallback.b.measure(fallback.arg,opts).limit,0);
 });
 
+test('静态前缀比较绑定当前会话、模型、规则和工具，动态输入不计入',async()=>{
+  const b=createHostBudget({}), events={};
+  b.register({systemPrompt:{refreshContext(){}},on(name,fn){events[name]=fn}});
+  const arg={session:{},modelSelection,toolStep:{}};
+  const content={sections:[{name:'persona',text:'鱼'}],tools:[{name:'find'}],
+    contexts:[{name:'fish-soul',text:'上一轮'}]};
+  async function step(expected) {
+    await events['system-prompt/assemble']({},arg,()=>content);
+    await events['agent/pre-step'](arg,()=>({kind:'enter',messages:[]}));
+    assert.equal(b.prefix(arg),expected);
+    assert.equal(b.prefix(arg),expected);
+  }
+  assert.equal(b.prefix(arg),'unknown');
+  await step('first');
+  content.contexts[0].text='下一轮';
+  await step('stable');
+  content.tools[0].name='list';
+  await step('changed');
+  content.sections[0].text='新的人格';
+  await step('changed');
+  arg.modelSelection={...modelSelection,model:'other'};
+  assert.equal(b.prefix(arg),'unknown');
+  await step('changed');
+  await step('stable');
+  arg.session={};
+  await step('first');
+  content.tools.push(content.tools);
+  await step('unknown');
+});
+
 test('取消本轮时，不等待忽略取消信号的模型元数据提供器',async()=>{
   const control=new AbortController();
   const {b,arg}=await prepare({llm:{resolveModelInfo(){
