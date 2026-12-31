@@ -62,7 +62,7 @@ test('插件拒绝默认 DSH 目录、重定向和共用数据库', async t => {
   };
   testHooks.offline = true;
   await apply(ctx, { embedding: { enabled: false }, growth: { autoApply: false },
-    qq: { enabled: false }, bili: { enabled: false }, douyin: { enabled: false } });
+    qq: { enabled: false }, bili: { enabled: true, browse: { enabled: false } }, douyin: { enabled: false } });
   assert.deepEqual(problems, []);
   assert.ok(tools.includes('remember'));
   assert.equal(prefix.path, '/api/plugins/fish-soul-plus');
@@ -562,6 +562,68 @@ test('插件拒绝默认 DSH 目录、重定向和共用数据库', async t => {
       gateway.turns.delete(sid);
       await route('/context-layers',{...base.settings,tokens:base.tokens,connectTwoHop:base.connectTwoHop});
     }
+  });
+  await t.test('空闲浏览的疑问只在相关主人私聊出现，管理操作当轮生效，不能通过路由喂入私聊', async () => {
+    const { browser, life } = testHooks.soul;
+    const path = '/curiosity', sid = 'curiosity-live', c = 'private:curiosity';
+    const settings = enabled => ({action:'settings', enabled});
+    const initial = await route(path);
+    assert.ok(initial.enabled && !initial.questions.length);
+    assert.equal((await route(path, settings('true'))).status, 400);
+    assert.equal((await route(path, settings(false), 'cross-site')).status, 403);
+    assert.equal((await route(path, {action:'create', text:'不能手填提问'})).status, 400);
+    assert.equal((await route(path, {...settings(true), topic:'不能手填'})).status, 400);
+    // 整个插件已用 offline 方式启动。只换掉视频内容和模型，保留空闲回调、浏览处理、SQLite 和上下文装配。
+    const setBrowse = enabled => route('/channels/bili-config', {browse:{enabled, search:true,
+      videosPerSession:2, share:false, perDay:2, searchPerDay:1}});
+    assert.ok((await setBrowse(true)).ok);
+    const video = {bvid:'BV1111000012',title:'风筝制作',source:'recommend',aid:'16',cid:'99'};
+    let count = 0;
+    browser.client = {
+      view: async () => video, subtitleText: async () => '风筝的尾巴有助于保持平衡',
+      hotComments: async () => [], followingVideos: async () => [], recommend: async () => [video]
+    };
+    browser.callLlm = async () => {
+      count++;
+      return '好漂亮呀。\n[好奇]风筝｜风筝能不能没有尾巴？\n[见闻]风筝｜风筝的尾巴有助于保持平衡';
+    };
+    assert.equal((await life.browse({})).watched.length, 1);
+    assert.equal(count,1);
+    const created = await route(path);
+    assert.equal(created.experiences.length,1);
+    const id = created.questions[0].id;
+    const privateOnly = /风筝能不能没有尾巴|风筝的尾巴有助于保持平衡/;
+    for (const [chatId, speaker, text, options] of [
+      [groupChannel, person, '你最近在研究什么'], [friendChannel, friend, '风筝'], [c, null, '风筝'],
+      [c, person, '风筝', {proactive:true}], [c, person, '风筝', {replyChannel:groupChannel}],
+      [c, person, '晚安啦']
+    ]) assert.doesNotMatch(await chat('curiosity-boundary',chatId,speaker,text,options), privateOnly);
+    gateway.turns.set(sid, {channelId:c});
+    try {
+      const again = () => buildContextBlock({sessionId:sid});
+      const first = await chat(sid,c,person,'最近在研究什么呀');
+      assert.match(first, /还在好奇.*风筝能不能没有尾巴/);
+      assert.match(first, /未经核实[^]*风筝的尾巴有助于保持平衡/);
+      assert.equal(first, again());
+      assert.ok((await route(path,{action:'pause',id})).ok);
+      assert.doesNotMatch(again(),privateOnly);
+      assert.ok((await route(path,{action:'resume',id})).ok);
+      assert.match(again(), privateOnly);
+      assert.equal((await route(path,settings(false))).enabled,false);
+      assert.doesNotMatch(again(),privateOnly);
+      assert.equal((await route(path,settings(true))).questions.length,1);
+      assert.match(again(),privateOnly);
+      assert.ok((await setBrowse(false)).ok);
+      assert.doesNotMatch(again(),privateOnly);
+      assert.ok((await setBrowse(true)).ok);
+      assert.match(again(),privateOnly);
+      const removed = await route(path,{action:'forget',id:created.experiences[0].id});
+      assert.deepEqual(removed.questions,[]);
+      assert.deepEqual(removed.experiences,[]);
+      assert.doesNotMatch(again(),privateOnly);
+      assert.equal((await route(path,{action:'forget',id})).status,400);
+      assert.equal(db.prepare('SELECT impression FROM bili_seen WHERE bvid=?').get(video.bvid).impression,'好漂亮呀。');
+    } finally { gateway.turns.delete(sid); }
   });
   assert.deepEqual(attempts, []);
   assert.deepEqual(problems, []);

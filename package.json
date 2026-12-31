@@ -1,7 +1,7 @@
 {
   "name": "dsh-fish-soul-plus",
-  "version": "1.0.8",
-  "description": "飞鱼 Plus · 知识 Wiki、事件进度、跨重启恢复和分层记忆",
+  "version": "1.0.10",
+  "description": "飞鱼 Plus · QQ 群聊合并转发与点名、自主好奇心、阅历和知识 Wiki",
   "type": "module",
   "main": "./lib/index.js",
   "files": [
@@ -70,6 +70,7 @@
   "scripts": {
     "test": "node --test test/*.test.js",
     "demo": "node scripts/demo.js",
+    "demo:curiosity": "node scripts/curiosity-demo.js",
     "verify:snapshot": "node scripts/verify-snapshot.js",
     "verify:source": "node scripts/verify-source.js",
     "preview": "node scripts/local-preview.js"

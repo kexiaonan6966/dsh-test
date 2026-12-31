@@ -1481,3 +1481,22 @@ html body[data-ds-dark-theme] .fp-link [data-color=sand]{color:#f7bf63}
   .fp-wiki-due{margin-left:0}
   .fp-wiki-source{flex-basis:100%}
 }
+
+/* 日常 · 好奇心与阅历 */
+.fp-curiosity-options .fs-row-title{max-width:none}
+.fp-curiosity-interests{display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:12px 0 6px}
+.fp-curiosity-interests button[aria-pressed]{display:flex;gap:8px;align-items:center;position:relative;overflow:hidden;overflow-wrap:anywhere;
+  color:var(--fp-muted);font:inherit;font-size:13px;line-height:1.55;background:var(--fp-tint);border:1px solid transparent;border-radius:8px;cursor:pointer;padding:5px 10px}
+.fp-curiosity-interests button[aria-pressed] span{font-variant-numeric:tabular-nums;font-weight:600;color:var(--fp-accent)}
+.fp-curiosity-interests button[aria-pressed] i{position:absolute;bottom:0;left:0;height:2px;background:var(--fp-chart)}
+.fp-curiosity-interests button[aria-pressed]:hover,.fp-curiosity-interests button[aria-pressed=true]{border-color:var(--fp-accent);background:var(--fp-soft);color:var(--fp-accent)}
+.fp-curiosity-lists{display:grid;align-items:start;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;overflow-wrap:anywhere}
+.fp-curiosity-lists .fs-read-item{gap:7px;padding:14px 0}
+.fp-curiosity-lists .fs-read-text{font-size:14px;line-height:1.65;flex:auto}
+.fp-curiosity-lists .fs-read-foot time{margin-left:auto}
+.fp-curiosity-source{min-width:0;font-size:13px;line-height:1.75}
+.fp-curiosity-source[open]{flex-basis:100%}
+.fp-curiosity-source summary{width:fit-content;cursor:pointer;color:var(--fp-muted)}
+.fp-curiosity-source summary:hover,.fp-curiosity-lists .fp-curiosity-source a{color:var(--fp-accent)}
+.fp-curiosity-lists .fp-curiosity-source a:hover{text-decoration:underline}
+@container (max-width:800px){.fp-curiosity-lists{grid-template-columns:minmax(0,1fr)}}
