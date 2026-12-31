@@ -1,7 +1,8 @@
 {
   "name": "dsh-fish-soul-plus",
-  "version": "1.0.10",
-  "description": "飞鱼 Plus · QQ 群聊合并转发与点名、自主好奇心、阅历和知识 Wiki",
+  "version": "1.0.11",
+  "fishEdition": "lab",
+  "description": "飞鱼 Lab · 独立开发测试环境",
   "type": "module",
   "main": "./lib/index.js",
   "files": [
@@ -68,6 +69,7 @@
     }
   },
   "scripts": {
+    "build:plus": "node scripts/build-plus.js",
     "test": "node --test test/*.test.js",
     "demo": "node scripts/demo.js",
     "demo:curiosity": "node scripts/curiosity-demo.js",
